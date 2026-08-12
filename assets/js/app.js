@@ -91,9 +91,6 @@ async function Getcomments(){
     catch(err){
         snackbar(err,'error')
     }
-    finally{
-        spinner.classList.add('d-none')
-    }
 }
 Getcomments();
 
@@ -117,9 +114,6 @@ async function oncommentAdd(eve){
     }
     catch(err){
         snackbar(err,'error')
-    }
-    finally{
-        spinner.classList.add('d-none')
     }
 }
 
@@ -157,28 +151,88 @@ async function onEdit(ele){
 
     let edit_url = `${BASE_URL}/comments/${edit_id}.json`
 
-    let res = await makeapiCall('GET',edit_url)
+    try{
+        let res = await makeapiCall('GET',edit_url)
 
-    name.value = res.name;
-    body.value = res.body;
-    postId.value = res.postId;
-    email.value = res.email
+        name.value = res.name;
+        body.value = res.body;
+        postId.value = res.postId;
+        email.value = res.email
 
-    Commentform.scrollIntoView({
-        behavior:'smooth',
-        block:'start'
-    })
+        Commentform.scrollIntoView({
+            behavior:'smooth',
+            block:'start'
+        })
 
-    addBtn.classList.add('d-none');
-    updBtn.classList.remove('d-none')
+        addBtn.classList.add('d-none');
+        updBtn.classList.remove('d-none')
+    }
+    catch(err){
+        snackbar(err,'error')
+    }
 }
 
-function onupdate(){
+async function onupdate(){
     let update_id = localStorage.getItem('edit_id')
 
     let update_url = `${BASE_URL}/comments/${update_id}.json`
 
-    
+    let update_obj = {
+        name : name.value,
+        body : body.value,
+        email : email.value,
+        postId : postId.value
+    }
+
+    try{
+        await makeapiCall('PATCH',update_url,update_obj)
+        let col = document.getElementById(update_id)
+        col.querySelector('.card-header h3').innerHTML = update_obj.name
+        col.querySelector('.card-body p').innerText= update_obj.body
+        col.querySelector('.card-body h6').innerText = update_obj.email
+
+        col.scrollIntoView({
+            behavior:'smooth',
+            block:'center'
+        })
+
+        addBtn.classList.remove('d-none')
+        updBtn.classList.add('d-none')
+        Commentform.reset();
+        localStorage.removeItem('edit_id');
+        snackbar('COMMENT UPDATED SUCCESSFULLY','success')
+    }
+    catch(err){
+        snackbar(err,'error')
+    }
+};
+
+ 
+async function ondelete(eve){
+    try{
+        let getConfirm = await Swal.fire({
+        title: "Are you sure?",
+        text: "You won't be able to revert this!",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#3085d6",
+        cancelButtonColor: "#d33",
+        confirmButtonText: "Yes, delete it!"
+        })
+        if(getConfirm.isConfirmed){
+            let delete_id = eve.closest('.col-md-4').id
+
+            let delete_url = `${BASE_URL}/comments/${delete_id}.json`
+
+        
+            await makeapiCall('DELETE',delete_url)
+            eve.closest('.col-md-4').remove()
+            snackbar('Comment Deleted','success')
+        }
+    }
+    catch(err){
+        snackbar(err,'error')
+    }
 }
 
 
